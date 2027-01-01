@@ -261,6 +261,8 @@ jobs:
           git -C device/drivers/ShengUfs fetch --depth=1 origin cff9525cb7e81c43ba59a12f349d50685634f02f
           git -C device/drivers/ShengUfs checkout --detach cff9525cb7e81c43ba59a12f349d50685634f02f
           test "$(git -C device/drivers/ShengUfs rev-parse HEAD)" = cff9525cb7e81c43ba59a12f349d50685634f02f
+          # Stage the gitlink so UniXNU dependency refresh retains this exact pin.
+          git -C device add drivers/ShengUfs
           OPENSSL_PREFIX=$(brew --prefix openssl@3)
           xcrun clang++ -std=c++17 -I"$OPENSSL_PREFIX/include" -L"$OPENSSL_PREFIX/lib" device/drivers/ShengUfs/tests/RootLayout.cpp -lcrypto -o "$RUNNER_TEMP/root-layout-test"
           "$RUNNER_TEMP/root-layout-test"
@@ -378,7 +380,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: installation-seed-${{ inputs.os }}-${{ steps.refs.outputs.effective_page }}
-          retention-days: 1
+          retention-days: 7
           path: |
             ${{ steps.refs.outputs.work_dir }}/runtime/data.dbr
             ${{ steps.refs.outputs.work_dir }}/runtime/inputs.json
@@ -387,10 +389,52 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: images-${{ inputs.os }}-${{ steps.refs.outputs.effective_page }}${{ inputs.ram == 'all' && '' || format('-{0}', inputs.ram) }}
-          retention-days: 1
+          retention-days: 7
           if-no-files-found: error
           path: |
             ${{ steps.refs.outputs.work_dir }}/boot/boot*.img
             ${{ steps.refs.outputs.work_dir }}/payload/payload.img
             ${{ steps.refs.outputs.work_dir }}/kernel/kernel.macho
             ${{ steps.refs.outputs.work_dir }}/package.manifest.json
+
+      - name: build first-install macOS root image
+        if: inputs.os == 'macos'
+        working-directory: UniXNU
+        run: |
+          python3 - <<'PY'
+          import json, subprocess, sys
+          sys.path.insert(0, 'scripts')
+          from unixnu.cli import parser
+          from unixnu.config import Context
+          args = ['build', 'userdata', '-D', '../device', '--os', 'macos-27']
+          ctx = Context(parser().parse_args(args))
+          objects = []
+          for window in ctx.board['userdata']['windows']:
+              name = window['name']
+              objects += ['--object', f'{name}.vroot={ctx.tree}/build/verified-root-{name}/hashes.bin']
+          subprocess.run([sys.executable, 'unixnu', *args, '--dry-run', *objects], check=True)
+          subprocess.run([sys.executable, 'unixnu', *args, *objects], check=True)
+          report = ctx.work / 'userdata/userdata-root.json'
+          data = json.loads(report.read_text())
+          # Match NativeUfs default 1 GiB log reserve and 4 MiB guard.
+          assert data['userdata_bytes'] == 400 * 2**30
+          assert data['image_bytes'] + 350 * 2**30 + 2**30 + 4 * 2**20 <= data['userdata_bytes']
+          data['flash_command'] = 'DO NOT FLASH: validate GPT and unixnu partition before installation'
+          data['intended_partition'] = 'unixnu'
+          data['hardware_tested'] = False
+          report.write_text(json.dumps(data, indent=2))
+          PY
+          WORK_DIR="out/sheng/macos-27.3-26C5035r/sheng_macos"
+          zstd -T0 -3 --sparse "$WORK_DIR/userdata/userdata-root.img" -o "$WORK_DIR/userdata/userdata-root.img.zst"
+
+      - name: first-install root artifact
+        if: inputs.os == 'macos'
+        uses: actions/upload-artifact@v4
+        with:
+          name: root-macos-16gb-400g
+          retention-days: 7
+          compression-level: 0
+          if-no-files-found: error
+          path: |
+            ${{ steps.refs.outputs.work_dir }}/userdata/userdata-root.img.zst
+            ${{ steps.refs.outputs.work_dir }}/userdata/userdata-root.json
