@@ -67,6 +67,7 @@ jobs:
     timeout-minutes: 360
     env:
       HOMEBREW_NO_AUTO_UPDATE: 1
+      HOMEBREW_NO_INSTALL_UPGRADE: 1
     steps:
       - uses: actions/checkout@v4
         with:
@@ -210,7 +211,7 @@ jobs:
 
       - name: tools
         run: |
-          brew install dtc mtools bison rustup blacktop/tap/ipsw unifdef openssl@3 glslang
+          brew install dtc mtools bison blacktop/tap/ipsw unifdef openssl@3 glslang
           LLVM_PREFIX=$(brew --prefix llvm@18)
           LLD_PREFIX="$LLVM_PREFIX"
           BISON_PREFIX=$(brew --prefix bison)
@@ -219,6 +220,7 @@ jobs:
             echo "$HOME/.cargo/bin"
             echo "$BISON_PREFIX/bin"
           } >> "$GITHUB_PATH"
+          export PATH="$HOME/.cargo/bin:$PATH"
           TOOLCHAIN_DIR="$(pwd)/uefi-toolchain"
           mkdir -p "$TOOLCHAIN_DIR"
           for name in clang llvm-lib llvm-rc llvm-nm llvm-objcopy; do
