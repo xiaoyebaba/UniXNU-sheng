@@ -345,6 +345,27 @@ jobs:
               raise SystemExit('No saved seed. Supply the ORIGINAL seed for an existing installation, or select init_data for a FIRST installation')
           PY
 
+      - name: prepare installation root policies
+        if: inputs.os == 'macos'
+        working-directory: UniXNU
+        env:
+          UNIXNU_ROOT: ${{ github.workspace }}/UniXNU
+          UNIXNU_LAB_PASSWORD: ${{ secrets.UNIXNU_LAB_PASSWORD }}
+          PAGE_SIZE: ${{ steps.refs.outputs.effective_page }}
+        run: |
+          if [ -z "$UNIXNU_LAB_PASSWORD" ]; then
+            export UNIXNU_LAB_PASSWORD="password"
+            echo "::warning::UNIXNU_LAB_PASSWORD is not set; using public default password 'password' for user 'unixnu'. Change it after first login!"
+          fi
+          if [ "$PAGE_SIZE" = "4k" ]; then
+            DEFCONFIG="sheng_macos_4k_defconfig"
+          else
+            DEFCONFIG="sheng_macos_defconfig"
+          fi
+          ./unixnu defconfig "$DEFCONFIG" -D ../device --os macos-27
+          ./unixnu fetch --os macos-27
+          python3 ../device/scripts/prepare-macos-install.py
+
       - name: package
         working-directory: device
         env:
