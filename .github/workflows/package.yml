@@ -214,6 +214,8 @@ jobs:
           brew install dtc mtools bison blacktop/tap/ipsw unifdef openssl@3 glslang lld@20
           LLVM_PREFIX=$(brew --prefix llvm@20)
           LLD_PREFIX=$(brew --prefix lld@20)
+          # Some helper scripts hard-code /usr/local/opt/llvm; expose LLVM 20 there.
+          ln -sfn "$LLVM_PREFIX" "$(brew --prefix)/opt/llvm"
           for name in llvm-objcopy llvm-nm llvm-lib llvm-rc; do
             ln -sf "$LLVM_PREFIX/bin/$name" "$(brew --prefix)/bin/$name"
           done
