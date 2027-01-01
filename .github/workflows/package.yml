@@ -63,7 +63,7 @@ concurrency:
 
 jobs:
   package:
-    runs-on: macos-15-intel
+    runs-on: macos-26-intel
     timeout-minutes: 360
     env:
       HOMEBREW_NO_AUTO_UPDATE: 1
@@ -212,7 +212,7 @@ jobs:
       - name: tools
         run: |
           brew install dtc mtools bison blacktop/tap/ipsw unifdef openssl@3 glslang
-          LLVM_PREFIX=$(brew --prefix llvm@18)
+          LLVM_PREFIX=$(brew --prefix llvm@20)
           LLD_PREFIX="$LLVM_PREFIX"
           for name in llvm-objcopy llvm-nm llvm-lib llvm-rc lld-link; do
             ln -sf "$LLVM_PREFIX/bin/$name" "$(brew --prefix)/bin/$name"
