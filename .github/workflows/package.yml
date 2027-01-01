@@ -214,6 +214,9 @@ jobs:
           brew install dtc mtools bison blacktop/tap/ipsw unifdef openssl@3 glslang
           LLVM_PREFIX=$(brew --prefix llvm@18)
           LLD_PREFIX="$LLVM_PREFIX"
+          for name in llvm-objcopy llvm-nm llvm-lib llvm-rc lld-link; do
+            ln -sf "$LLVM_PREFIX/bin/$name" "$(brew --prefix)/bin/$name"
+          done
           BISON_PREFIX=$(brew --prefix bison)
           # Keep Homebrew llvm OFF PATH so Xcode clang compiles XNU/macOS cleanly.
           {
