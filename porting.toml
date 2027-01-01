@@ -203,6 +203,12 @@ revision = "46b3bcfd634b5dfc3276d9299291d51598a9de23"
 command = "python3 scripts/check-companion-pins.py"
 result = "Updated companion-pins.toml for v1.0.1 to UniXNU e839161d2405ef2fcb4bea26ba72e6203aabc1bf (PR #457, including Adreno740 #48, GopFramebuffer #32, and NativeMetal #140) and NativeMetal 6e484f522ef620d1fa93a58a32f3f27ea054b43e (PR #140), keeping uefi-sheng f8cd5789f33614fabee0901fbb512b050efbaa58; check-companion-pins.py PASS."
 
+
+[[area.evidence]]
+kind = "source"
+reference = ".github/workflows/package.yml"
+result = "Personal 16 GB sheng dual-boot build: board geometry proposes a 400 GiB unixnu partition at 4096-byte LBAs 152888064..257745663, with 350 GiB macOS Data. Workflow pins upstream ShengUfs cff9525cb7e81c43ba59a12f349d50685634f02f (PR 33), stages its gitlink to preserve it during dependency refresh, runs existing RootLayout tests, and builds matching first-install root storage with OS/SystemOS/App hash tables. The root report checks the 400 GiB bound including 1 GiB log reserve and 4 MiB guard, withholds a flash command, and artifacts retain seven days. Cloud build, partition application, HyperOS coexistence and device boot remain unverified."
+
 [[area]]
 id = "firmware"
 status = "implemented"
@@ -438,6 +444,12 @@ reference = "https://github.com/UniXNU/ShengUfs/commit/d9cdb02ce0f9a601224612cbb
 revision = "d9cdb02ce0f9a601224612cbbc791dc71c101801"
 command = "git update-index --cacheinfo 160000,d9cdb02ce0f9a601224612cbbc791dc71c101801,drivers/ShengUfs"
 result = "Bumped drivers/ShengUfs to d9cdb02ce0f9a601224612cbbc791dc71c101801 (UniXNU/ShengUfs#21): aligns configureVerification() policy buffer allocation to PAGE_SIZE for 16K pages."
+
+
+[[area.evidence]]
+kind = "source"
+reference = "https://github.com/UniXNU/ShengUfs/commit/cff9525cb7e81c43ba59a12f349d50685634f02f"
+result = "The original device gitlink d9cdb02ce0f9a601224612cbbc791dc71c101801 selects userdata only. The personal packaging workflow checks out upstream PR 33, whose changes are limited to RootLayout.h and tests/RootLayout.cpp: prefer a unixnu partition, retain userdata fallback and reject duplicate names. Proposed 400 GiB board geometry is a build input, not an applied GPT. Partition preflight stopped at disagreeing F2FS superblocks; no resize, format, GPT write or flash has been performed. Validate partitioning and the HyperOS boot chain before installation."
 
 [[area]]
 id = "display"
