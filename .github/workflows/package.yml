@@ -254,6 +254,17 @@ jobs:
           done
           [ "$ok" = 1 ]
 
+
+      # Personal dual-boot build: upstream ShengUfs PR #33, no hardware validation yet.
+      - name: pin and test dual-boot UFS partition selection
+        run: |
+          git -C device/drivers/ShengUfs fetch --depth=1 origin cff9525cb7e81c43ba59a12f349d50685634f02f
+          git -C device/drivers/ShengUfs checkout --detach cff9525cb7e81c43ba59a12f349d50685634f02f
+          test "$(git -C device/drivers/ShengUfs rev-parse HEAD)" = cff9525cb7e81c43ba59a12f349d50685634f02f
+          OPENSSL_PREFIX=$(brew --prefix openssl@3)
+          xcrun clang++ -std=c++17 -I"$OPENSSL_PREFIX/include" -L"$OPENSSL_PREFIX/lib" device/drivers/ShengUfs/tests/RootLayout.cpp -lcrypto -o "$RUNNER_TEMP/root-layout-test"
+          "$RUNNER_TEMP/root-layout-test"
+
       - name: platform seed
         id: seed-key
         env:
